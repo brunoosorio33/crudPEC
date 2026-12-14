@@ -62,7 +62,7 @@ const productSchema = new mongoose.Schema(
 
     usuario_creador_id: {
       type: String,
-      required: true,
+      required: false,
     },
   },
   {
