@@ -3,16 +3,6 @@ import mongoose from "mongoose";
 
 const productSchema = new mongoose.Schema(
   {
-    _id: {
-      type: String,
-      required: true,
-    },
-
-    id: {
-      type: String,
-      required: true,
-    },
-
     nombre: {
       type: String,
       required: [true, "El nombre del producto es obligatorio"],
@@ -62,15 +52,12 @@ const productSchema = new mongoose.Schema(
 
     disponible: {
       type: Boolean,
-      required: true,
       default: true,
     },
 
     fecha_creacion: {
-      date: {
-        type: Date,
-        required: true,
-      },
+      type: Date,
+      default: Date.now,
     },
 
     usuario_creador_id: {
@@ -79,7 +66,6 @@ const productSchema = new mongoose.Schema(
     },
   },
   {
-    id: false,
     versionKey: false,
     collection: "products",
   }
