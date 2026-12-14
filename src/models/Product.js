@@ -59,11 +59,6 @@ const productSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
-
-    usuario_creador_id: {
-      type: String,
-      required: false,
-    },
   },
   {
     versionKey: false,
