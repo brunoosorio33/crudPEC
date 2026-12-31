@@ -15,13 +15,14 @@ const userSchema = new mongoose.Schema(
 
     nombre: {
       type: String,
-      required: [true, "El nombre es obligatorio"],
       trim: true,
+      default: "",
     },
 
     apellidos: {
       type: String,
       trim: true,
+      default: "",
     },
 
     email: {
@@ -32,32 +33,40 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
-    password_hash: {
-      type: String,
-      required: [true, "La contraseña es obligatoria"],
+   password_hash: {
+   type: String,
+   required: [true, "La contraseña es obligatoria"],
+   select: false,
     },
 
     telefono: {
       type: String,
       trim: true,
+      default: "",
     },
 
     direccion_envio: {
       type: String,
       trim: true,
+      default: "",
     },
 
     fecha_registro: {
       date: {
         type: Date,
         required: true,
+        default: Date.now,
       },
     },
 
     active: {
       type: Boolean,
-      required: true,
       default: true,
+    },
+
+    role: {
+      type: String,
+      default: "cliente",
     },
   },
   {
