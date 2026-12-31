@@ -15,6 +15,11 @@ const productSchema = new mongoose.Schema(
       trim: true,
     },
 
+    imagen: {
+      type: String,
+      default: "",
+    },
+
     precio: {
       type: Number,
       required: [true, "El precio es obligatorio"],
