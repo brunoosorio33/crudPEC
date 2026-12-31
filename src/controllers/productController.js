@@ -3,6 +3,23 @@ import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 
+// Busca productos tanto por _id String como por _id ObjectId.
+const buildIdQuery = (id) => {
+  const conditions = [
+    { _id: id },
+    { id: id },
+  ];
+
+  if (/^[a-fA-F0-9]{24}$/.test(id)) {
+    conditions.push({
+      _id: new mongoose.Types.ObjectId(id),
+    });
+  }
+
+  return { $or: conditions };
+};
+
+// LISTAR PRODUCTOS
 const getAllProducts = async (req, res, next) => {
   try {
     const allowedFilters = {
@@ -19,8 +36,6 @@ const getAllProducts = async (req, res, next) => {
     const filters = {};
 
     for (const [field, value] of Object.entries(req.query)) {
-      if (field === "...path") continue;
-
       if (!allowedFilters[field]) {
         return res.status(400).json({
           success: false,
@@ -67,9 +82,10 @@ const getAllProducts = async (req, res, next) => {
       }
     }
 
-    const products = await Product.find(filters).sort({
-      "fecha_creacion.date": -1,
-    });
+    const products = await Product.collection
+      .find(filters)
+      .sort({ fecha_creacion: -1 })
+      .toArray();
 
     return res.status(200).json({
       success: true,
@@ -81,11 +97,12 @@ const getAllProducts = async (req, res, next) => {
   }
 };
 
+// OBTENER UN PRODUCTO
 const getProductById = async (req, res, next) => {
   try {
-    const product = await Product.collection.findOne({
-      _id: req.params.id,
-    });
+    const product = await Product.collection.findOne(
+      buildIdQuery(req.params.id)
+    );
 
     if (!product) {
       return res.status(404).json({
@@ -103,6 +120,7 @@ const getProductById = async (req, res, next) => {
   }
 };
 
+// CREAR PRODUCTO
 const createProduct = async (req, res, next) => {
   try {
     const allowedFields = [
@@ -126,27 +144,30 @@ const createProduct = async (req, res, next) => {
       }
     }
 
-    const identifier = randomUUID();
-
-    const newProduct = await Product.create({
+    const newProduct = await Product.collection.insertOne({
       ...productData,
-      _id: identifier,
-      id: identifier,
-      fecha_creacion: {
-        date: new Date(),
-      },
+      id: randomUUID(),
+      imagen: productData.imagen || "",
+      notas_cata: productData.notas_cata || [],
+      disponible: productData.disponible ?? true,
+      fecha_creacion: new Date(),
+    });
+
+    const createdProduct = await Product.collection.findOne({
+      _id: newProduct.insertedId,
     });
 
     return res.status(201).json({
       success: true,
       message: "Producto creado correctamente",
-      data: newProduct,
+      data: createdProduct,
     });
   } catch (error) {
     return next(error);
   }
 };
 
+// ACTUALIZAR PRODUCTO
 const updateProduct = async (req, res, next) => {
   try {
     const allowedFields = [
@@ -177,18 +198,21 @@ const updateProduct = async (req, res, next) => {
       });
     }
 
-    const updatedProduct = await Product.collection.findOneAndUpdate(
-      { _id: req.params.id },
-      { $set: updatedData },
-      { returnDocument: "after" }
+    const query = buildIdQuery(req.params.id);
+
+    const result = await Product.collection.updateOne(
+      query,
+      { $set: updatedData }
     );
 
-    if (!updatedProduct) {
+    if (result.matchedCount === 0) {
       return res.status(404).json({
         success: false,
         message: "Producto no encontrado",
       });
     }
+
+    const updatedProduct = await Product.collection.findOne(query);
 
     return res.status(200).json({
       success: true,
@@ -200,11 +224,12 @@ const updateProduct = async (req, res, next) => {
   }
 };
 
+// ELIMINAR PRODUCTO
 const deleteProduct = async (req, res, next) => {
   try {
-    const deletedProduct = await Product.collection.findOneAndDelete({
-      _id: req.params.id,
-    });
+    const query = buildIdQuery(req.params.id);
+
+    const deletedProduct = await Product.collection.findOne(query);
 
     if (!deletedProduct) {
       return res.status(404).json({
@@ -212,6 +237,8 @@ const deleteProduct = async (req, res, next) => {
         message: "Producto no encontrado",
       });
     }
+
+    await Product.collection.deleteOne(query);
 
     return res.status(200).json({
       success: true,
